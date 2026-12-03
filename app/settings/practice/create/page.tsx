@@ -2,6 +2,7 @@
 
 import { NewspaperIcon } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import Button from "@/app/component/Button";
 import Input from "@/app/component/Input";
@@ -41,6 +42,8 @@ const servicesOptions = [
 ];
 
 export default function PracticeCreation() {
+  const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [formData, setFormData] = useState({
     practiceName: "",
     practiceId: "",
@@ -81,8 +84,31 @@ export default function PracticeCreation() {
   };
 
   const handleSubmit = () => {
-    console.log("Form submitted:", formData);
-    alert("Practice Created!");
+    if (!formData.practiceName.trim() || !formData.practiceId.trim()) {
+      setFormError("Practice name and practice ID are required.");
+      return;
+    }
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setFormError("Enter a valid email address.");
+      return;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem("practices") || "[]");
+      const practice = {
+        id: Date.now(),
+        name: formData.practiceName,
+        practiceId: formData.practiceId,
+        type: formData.practiceType,
+        phone: formData.phone,
+        city: formData.city,
+        status: "Active",
+      };
+      localStorage.setItem("practices", JSON.stringify([...stored, practice]));
+      router.push("/settings/practice");
+    } catch (reason) {
+      console.error("Unable to save practice", reason);
+      setFormError("Practice could not be saved. Check browser storage and try again.");
+    }
   };
 
   return (
@@ -98,6 +124,7 @@ export default function PracticeCreation() {
       }
       title="Create New Practice"
     >
+      {formError && <p role="alert" className="mb-2 rounded bg-red-50 p-2 text-xs text-red-700">{formError}</p>}
       {/* Practice Information */}
       <CommonFormCard title="Practice Information">
         <Input

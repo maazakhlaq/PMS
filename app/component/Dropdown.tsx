@@ -22,7 +22,7 @@ const Dropdown: React.FC<InputProps> = ({ label, options, ...props }) => {
       >
         <option value="" key={'nu'}>Please Select {label}</option>
         {options.map((i: any) => (
-          <option key={i.id||i.label} value={i.id}>
+          <option key={i.id || i.value || i.label} value={i.id || i.value || i.label}>
             {i.label}
           </option>
         ))}

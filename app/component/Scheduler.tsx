@@ -4,14 +4,23 @@ import React, { useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
-export default function CustomCalendar() {
-  const [startDate, setStartDate] = useState<Date | null>(new Date());
-  const [calendarKey, setCalendarKey] = useState<number>(0); // trigger re-render
+export default function CustomCalendar({
+  selectedDate: controlledDate,
+  onChange,
+}: {
+  selectedDate?: Date | null;
+  onChange?: (date: Date | null) => void;
+}) {
+  const [internalDate, setInternalDate] = useState<Date | null>(new Date());
+  const startDate = controlledDate === undefined ? internalDate : controlledDate;
+  const updateDate = (date: Date | null) => {
+    if (controlledDate === undefined) setInternalDate(date);
+    onChange?.(date);
+  };
 
   const handleTodayClick = () => {
     const today = new Date();
-    setStartDate(today);
-    setCalendarKey((prev) => prev + 1); // force calendar re-render
+    updateDate(today);
   };
 
   const years = Array.from({ length: 50 }, (_, i) => 2000 + i);
@@ -33,9 +42,8 @@ export default function CustomCalendar() {
   return (
     <div className="flex flex-col items-center w-full max-w-sm mx-auto">
       <DatePicker
-        key={calendarKey} // re-render trigger
         selected={startDate}
-        onChange={(date: Date | null) => setStartDate(date)}
+        onChange={(date: Date | null) => updateDate(date)}
         inline
         openToDate={startDate || new Date()}
         calendarClassName="p-0 rounded-lg shadow-sm"

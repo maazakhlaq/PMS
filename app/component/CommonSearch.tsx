@@ -1,7 +1,6 @@
-import React   from "react";
+import React, { InputHTMLAttributes } from "react";
 
- 
-const CommonSearch: React.FC = ({  ...props }) => {
+const CommonSearch: React.FC<InputHTMLAttributes<HTMLInputElement>> = (props) => {
   return (
     
       

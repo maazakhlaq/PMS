@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Button from "@/app/component/Button";
 
 import CommonSearch from "@/app/component/CommonSearch";
+import CommonLink from "@/app/component/CommonLink";
 import CommonDataGrid from "@/app/component/DataGrid";
 
 import { ColumnDef } from "@tanstack/react-table";
@@ -22,7 +24,7 @@ interface Patient {
 // Define columns
 
 // Dummy patient data
-const dummyPatients: Patient[] = [
+export const dummyPatients: Patient[] = [
   {
     id: 1,
     name: "Ahmed Khan",
@@ -62,6 +64,21 @@ const dummyPatients: Patient[] = [
 ];
 
 function SearchPatient({ setData, setActive, setScreen }: any) {
+  const [query, setQuery] = useState("");
+  const [patients, setPatients] = useState<Patient[]>(dummyPatients);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("patients") || "[]") as Patient[];
+      setPatients([...saved, ...dummyPatients.filter((patient) => !saved.some((item) => item.id === patient.id))]);
+    } catch (error) {
+      console.error("Unable to load saved patients", error);
+    }
+  }, []);
+
+  const filteredPatients = patients.filter((patient) =>
+    Object.values(patient).join(" ").toLowerCase().includes(query.toLowerCase()),
+  );
   const columns: ColumnDef<Patient>[] = [
     { accessorKey: "id", header: "ID" },
     { accessorKey: "name", header: "Name" },
@@ -89,12 +106,6 @@ function SearchPatient({ setData, setActive, setScreen }: any) {
           >
             View
           </Button>
-          {/* <Button
-            varient="danger"
-            onClick={() => alert(`Delete ${row.original.name}`)}
-          >
-            View
-          </Button> */}
         </div>
       ),
     },
@@ -112,12 +123,18 @@ function SearchPatient({ setData, setActive, setScreen }: any) {
             <div className="ml-1 whitespace-nowrap">Search Patient</div>
           </div>
 
-          <CommonSearch />
+          <CommonSearch
+            aria-label="Search patients"
+            placeholder="Search by name, ID, phone or city"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <CommonLink varient="secondary" href="/patients/create" title="Add patient" className="shrink-0" />
         </div>
 
         <CommonDataGrid
           columns={columns}
-          data={dummyPatients}
+          data={filteredPatients}
           initialPageSize={5}
           maxHeight="400px"
         />

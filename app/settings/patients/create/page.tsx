@@ -16,6 +16,7 @@ import CommonLink from "@/app/component/CommonLink";
 import Dropdown from "@/app/component/Dropdown";
 import CheckBox from "@/app/component/CheckBox";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import CommonFormCard from "@/app/component/CommonFormCard";
 
 const size = 40;
@@ -64,6 +65,8 @@ const paymentMethodOptions = [
 ];
 
 export default function Index() {
+  const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
     middleName: "",
@@ -119,12 +122,62 @@ export default function Index() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const handleSave = () => {
+    if (!formData.firstName.trim() || !formData.lastName.trim()) {
+      setFormError("First name and last name are required.");
+      return;
+    }
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setFormError("Enter a valid email address.");
+      return;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem("patients") || "[]");
+      const id = Date.now();
+      const age = formData.dob
+        ? Math.max(0, Math.floor((Date.now() - new Date(formData.dob).getTime()) / 31557600000))
+        : 0;
+      const patient = {
+        id,
+        name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+        gender: formData.sex,
+        age,
+        phone: formData.cellPhone,
+        city: formData.city,
+        status: formData.status || "Active",
+      };
+      localStorage.setItem("patients", JSON.stringify([...stored, patient]));
+      localStorage.setItem(`patient-record-${id}`, JSON.stringify({
+        demographic: {
+          "First name": formData.firstName,
+          "Middle name": formData.middleName,
+          "Last name": formData.lastName,
+          "Date of birth": formData.dob,
+          Sex: formData.sex,
+          Phone: formData.cellPhone,
+          Email: formData.email,
+          Address: [formData.address1, formData.address2, formData.city, formData.state, formData.zip].filter(Boolean).join(", "),
+          "Emergency contact": formData.emergencyContactNumber,
+          "Insurance / payer": formData.insuranceProvider,
+          "Primary care provider": formData.primaryPhysician,
+          "Preferred language": formData.preferredLanguage,
+        },
+        lists: {},
+        audit: [],
+      }));
+      router.push("/settings/patients");
+    } catch (reason) {
+      console.error("Unable to save patient", reason);
+      setFormError("Patient could not be saved. Check browser storage and try again.");
+    }
+  };
+
   return (
     <CommonCard
       icon={<NewspaperIcon />}
       button={
         <div>
-          <Button varient="primary" onClick={() => alert("Saved!")}>
+          <Button varient="primary" onClick={handleSave}>
             Save
           </Button>
           <CommonLink varient="danger" href="/settings/patients" title="Cancel" />
@@ -132,6 +185,7 @@ export default function Index() {
       }
       title="Create New Patient"
     >
+      {formError && <p role="alert" className="mb-2 rounded bg-red-50 p-2 text-xs text-red-700">{formError}</p>}
       {/* Patient Info */}
       <CommonFormCard title="Patient Information">
         <Input

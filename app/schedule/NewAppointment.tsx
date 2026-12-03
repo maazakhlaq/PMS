@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Button from "@/app/component/Button";
 import Input from "@/app/component/Input";
 import Dropdown from "@/app/component/Dropdown";
@@ -38,34 +38,88 @@ const appointmentTypes = [
   { id: "tele", label: "Tele Visit" },
 ];
 
-const NewAppointmentForm = () => {
+type Option = { id: string | number; label: string };
+
+const NewAppointmentForm = ({
+  onSaved,
+  initialDate = "",
+  initialTime = "",
+}: {
+  onSaved?: () => void;
+  initialDate?: string;
+  initialTime?: string;
+}) => {
   const [formData, setFormData] = useState({
     patient: "",
     location: "",
     provider: "",
-    date: "",
-    startTime: "",
+    date: initialDate,
+    startTime: initialTime,
     duration: "",
     status: "pending",
     appointmentType: "",
     reason: "",
     comments: "",
   });
+  const [providerOptions, setProviderOptions] = useState<Option[]>(doctors);
+  const [locationOptions, setLocationOptions] = useState<Option[]>(locations);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    try {
+      const savedProviders = JSON.parse(localStorage.getItem("providers") || "[]");
+      const savedPractices = JSON.parse(localStorage.getItem("practices") || "[]");
+      if (savedProviders.length) setProviderOptions(savedProviders.map((item: { id: string | number; name: string }) => ({ id: item.id, label: item.name })));
+      if (savedPractices.length) setLocationOptions(savedPractices.map((item: { id: string | number; name: string }) => ({ id: item.id, label: item.name })));
+    } catch (reason) {
+      console.error("Unable to load appointment options", reason);
+      setError("Provider or practice options could not be loaded.");
+    }
+  }, []);
 
   const handleChange = (name: string, value: any) => {
-    console.log(value);
-    
     setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form Submitted:", formData);
-    // Call API or save to database
+    if (!formData.patient.trim() || !formData.date || !formData.startTime) {
+      setError("Patient, date, and start time are required.");
+      return;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem("appointments") || "[]");
+      const locationName = locationOptions.find((option) => String(option.id) === formData.location)?.label || formData.location;
+      const providerName = providerOptions.find((option) => String(option.id) === formData.provider)?.label || formData.provider;
+      localStorage.setItem("appointments", JSON.stringify([
+        ...stored,
+        { id: Date.now(), patientName: formData.patient.trim(), ...formData, locationName, providerName },
+      ]));
+    } catch (reason) {
+      console.error("Unable to save appointment", reason);
+      setError("Appointment could not be saved. Check browser storage and try again.");
+      return;
+    }
+    window.dispatchEvent(new Event("appointments-updated"));
+    setError("");
+    setFormData({
+      patient: "",
+      location: "",
+      provider: "",
+      date: "",
+      startTime: "",
+      duration: "",
+      status: "scheduled",
+      appointmentType: "",
+      reason: "",
+      comments: "",
+    });
+    onSaved?.();
   };
 
   return (
     <form onSubmit={handleSubmit}>
+      {error && <p role="alert" className="m-2 rounded bg-red-50 p-2 text-xs text-red-700">{error}</p>}
       <CommonFormCard className="border-0 shadow-sm mb-0" cols={2}>
         <div className="col-span-2">
           <Input
@@ -79,14 +133,14 @@ const NewAppointmentForm = () => {
 
         <Dropdown
           label="Location"
-          options={locations}
+          options={locationOptions}
           value={formData.location}
           onChange={(val) => handleChange("location", val.target.value)}
         />
 
         <Dropdown
           label="Provider"
-          options={doctors}
+          options={providerOptions}
           value={formData.provider}
           onChange={(val) => handleChange("provider", val.target.value)}
         />

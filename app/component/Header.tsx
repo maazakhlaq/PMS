@@ -17,9 +17,6 @@ const Header: React.FC = () => {
   {/* User Section */}
   <div className="flex items-center space-x-2 md:space-x-4">
     <span className="text-xs md:text-sm">Welcome, Admin</span>
-    <button className="bg-danger px-2 py-1 md:px-3 md:py-1 rounded hover:bg-dangerHover text-white text-xs md:text-sm">
-      Logout
-    </button>
   </div>
 </header>
 );
